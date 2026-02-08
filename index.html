@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding-top: 50px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            flex: 1;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .secondary-btn {
+            background: #6c757d;
+        }
+
+        .secondary-btn:hover {
+            background: #5a6268;
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f0f7ff;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .short-url {
+            font-size: 20px;
+            color: #667eea;
+            word-break: break-all;
+            margin: 10px 0;
+            font-weight: 600;
+        }
+
+        .copy-btn {
+            background: #28a745;
+            padding: 10px 20px;
+            margin-top: 10px;
+        }
+
+        .copy-btn:hover {
+            background: #218838;
+        }
+
+        .error {
+            display: none;
+            padding: 15px;
+            background: #fee;
+            color: #c33;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #c33;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .urls-list {
+            margin-top: 20px;
+        }
+
+        .url-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .url-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .url-code {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .url-stats {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .url-original {
+            color: #666;
+            font-size: 14px;
+            word-break: break-all;
+            margin-bottom: 8px;
+        }
+
+        .url-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .url-actions button {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .analytics-btn {
+            background: #17a2b8;
+        }
+
+        .analytics-btn:hover {
+            background: #138496;
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Main Card -->
+        <div class="card">
+            <h1>🔗 URL Shortener</h1>
+            <p class="subtitle">Make your links shorter and track clicks</p>
+
+            <!-- Shorten URL Form -->
+            <div class="input-group">
+                <label for="longUrl">Long URL</label>
+                <input type="text" id="longUrl" placeholder="https://example.com/very-long-url">
+            </div>
+
+            <div class="input-group">
+                <label for="customCode">Custom Code (optional)</label>
+                <input type="text" id="customCode" placeholder="mylink">
+            </div>
+
+            <div class="button-group">
+                <button onclick="shortenUrl()">Shorten URL</button>
+                <button class="secondary-btn" onclick="loadAllUrls()">View All URLs</button>
+            </div>
+
+            <!-- Error Message -->
+            <div id="errorMsg" class="error"></div>
+
+            <!-- Result -->
+            <div id="result" class="result">
+                <p><strong>Original URL:</strong></p>
+                <p id="originalUrl"></p>
+                <p style="margin-top: 15px;"><strong>Short URL:</strong></p>
+                <a id="shortUrl" class="short-url" href="#" target="_blank"></a>
+                <br>
+                <button class="copy-btn" onclick="copyToClipboard()">📋 Copy Link</button>
+            </div>
+        </div>
+
+        <!-- All URLs Card -->
+        <div class="card">
+            <h2>Your Shortened URLs</h2>
+            <div id="urlsList" class="urls-list">
+                <p class="loading">Click "View All URLs" to load your links</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        // Shorten URL
+        async function shortenUrl() {
+            const longUrl = document.getElementById('longUrl').value.trim();
+            const customCode = document.getElementById('customCode').value.trim();
+
+            // Clear previous results
+            hideError();
+            hideResult();
+
+            // Validate
+            if (!longUrl) {
+                showError('Please enter a URL');
+                return;
+            }
+
+            // Prepare data
+            const data = { url: longUrl };
+            if (customCode) {
+                data.custom_code = customCode;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/shorten`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    showError(result.detail || 'Failed to shorten URL');
+                    return;
+                }
+
+                // Show result
+                document.getElementById('originalUrl').textContent = result.original_url;
+                document.getElementById('shortUrl').textContent = result.short_url;
+                document.getElementById('shortUrl').href = result.short_url;
+                showResult();
+
+                // Clear inputs
+                document.getElementById('longUrl').value = '';
+                document.getElementById('customCode').value = '';
+
+                // Reload URLs list
+                loadAllUrls();
+
+            } catch (error) {
+                showError('Failed to connect to server. Make sure it\'s running.');
+            }
+        }
+
+        // Load all URLs
+        async function loadAllUrls() {
+            const urlsList = document.getElementById('urlsList');
+            urlsList.innerHTML = '<p class="loading">Loading...</p>';
+
+            try {
+                const response = await fetch(`${API_URL}/api/urls`);
+                const data = await response.json();
+
+                if (data.urls.length === 0) {
+                    urlsList.innerHTML = '<p class="loading">No URLs yet. Shorten one above!</p>';
+                    return;
+                }
+
+                // Display URLs
+                urlsList.innerHTML = data.urls.map(url => `
+                    <div class="url-item">
+                        <div class="url-item-header">
+                            <span class="url-code">${url.short_code}</span>
+                            <span class="url-stats">👁️ ${url.total_clicks} clicks</span>
+                        </div>
+                        <div class="url-original">
+                            <strong>Target:</strong> ${url.original_url}
+                        </div>
+                        <div class="url-original">
+                            <strong>Short:</strong> <a href="${url.short_url}" target="_blank">${url.short_url}</a>
+                        </div>
+                        <div class="url-actions">
+                            <button onclick="viewAnalytics('${url.short_code}')" class="analytics-btn">
+                                📊 Analytics
+                            </button>
+                            <button onclick="deleteUrl('${url.short_code}')" class="delete-btn">
+                                🗑️ Delete
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                urlsList.innerHTML = '<p class="loading">Failed to load URLs. Make sure server is running.</p>';
+            }
+        }
+
+        // View analytics
+        async function viewAnalytics(shortCode) {
+            try {
+                const response = await fetch(`${API_URL}/api/analytics/${shortCode}`);
+                const data = await response.json();
+
+                const clickDetails = data.recent_clicks.length > 0
+                    ? data.recent_clicks.map(c => 
+                        `• ${new Date(c.clicked_at).toLocaleString()} - IP: ${c.ip_address}`
+                    ).join('\n')
+                    : 'No clicks yet';
+
+                alert(`Analytics for: ${shortCode}\n\n` +
+                      `Original URL: ${data.original_url}\n` +
+                      `Total Clicks: ${data.total_clicks}\n` +
+                      `Created: ${new Date(data.created_at).toLocaleString()}\n\n` +
+                      `Recent Clicks:\n${clickDetails}`);
+
+            } catch (error) {
+                alert('Failed to load analytics');
+            }
+        }
+
+        // Delete URL
+        async function deleteUrl(shortCode) {
+            if (!confirm(`Delete short URL "${shortCode}"?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/urls/${shortCode}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    loadAllUrls();
+                } else {
+                    alert('Failed to delete URL');
+                }
+            } catch (error) {
+                alert('Failed to connect to server');
+            }
+        }
+
+        // Copy to clipboard
+        function copyToClipboard() {
+            const shortUrl = document.getElementById('shortUrl').textContent;
+            navigator.clipboard.writeText(shortUrl).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✅ Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        // Helper functions
+        function showResult() {
+            document.getElementById('result').classList.add('show');
+        }
+
+        function hideResult() {
+            document.getElementById('result').classList.remove('show');
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        function hideError() {
+            document.getElementById('errorMsg').classList.remove('show');
+        }
+
+        // Enter key to submit
+        document.getElementById('longUrl').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                shortenUrl();
+            }
+        });
+
+        document.getElementById('customCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                shortenUrl();
+            }
+        });
+    </script>
+</body>
+</html>
